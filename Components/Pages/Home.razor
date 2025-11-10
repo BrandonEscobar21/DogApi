@@ -1,0 +1,66 @@
+﻿@page "/"
+
+<PageTitle>Home</PageTitle>
+
+<button class="btn btn-primary" @onclick="Cargar">Otro Perro</button>
+
+@if (!string.IsNullOrEmpty(urlImagen))
+{
+    <div style="margin-top:20px;">
+        <img src="@urlImagen" alt="Imagen de perro" style="max-width:400px;" />
+        <p><strong>Raza:</strong> @raza</p>
+    </div>
+}
+
+@using System.Net.Http.Json
+@inject IHttpClientFactory HttpClientFactory
+
+@code {
+    class DogResponse
+    {
+        public string message { get; set; }
+        public string status { get; set; }
+    }
+
+    string urlImagen = "";
+    string raza = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    private async Task Cargar()
+    {
+        try
+        {
+            var http = HttpClientFactory.CreateClient("DogApi");
+            var data = await http.GetFromJsonAsync<DogResponse>("api/breeds/image/random");
+
+            if (data != null)
+            {
+                urlImagen = data.message;
+                raza = ObtenerRaza(urlImagen);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine("Error al cargar la imagen: " + ex.Message);
+        }
+    }
+
+    private string ObtenerRaza(string imageUrl)
+    {
+        try
+        {
+            var uri = new Uri(imageUrl);
+            var parts = uri.Segments;
+            string razaSegment = parts[2].TrimEnd('/');
+            return razaSegment.Replace("-", " ");
+        }
+        catch
+        {
+            return "Desconocida";
+        }
+    }
+}
